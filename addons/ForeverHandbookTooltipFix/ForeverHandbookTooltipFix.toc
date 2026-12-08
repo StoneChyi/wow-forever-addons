@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: ForeverHandbookTooltipFix
+## Title-zhCN: 无限副本手册装备提示修复
+## Notes: Keeps equipment tooltips visible while hovering DungeonsForever lists.
+## Notes-zhCN: 修复无限副本手册装备库、BIS 候选和副本掉落列表的悬停提示。
+## Author: StoneChyi
+## Version: 1.0.0
+## Dependencies: DungeonsForever
+
+TooltipFix.lua
