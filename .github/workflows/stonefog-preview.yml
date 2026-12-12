@@ -1,0 +1,49 @@
+name: StoneFog preview release
+on:
+  push:
+    branches: [main]
+    paths: ['addons/StoneFog/StoneFog.toc']
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    if: startsWith(github.event.head_commit.message, 'Release StoneFog preview ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and validate the installable archive
+        run: |
+          set -eu
+          python3 scripts/build_release.py --ref "$GITHUB_SHA"
+          python3 - <<'PY'
+          import os, re, subprocess, zipfile
+          with zipfile.ZipFile("dist/StoneFog.zip") as z:
+              toc = z.read("StoneFog/StoneFog.toc").decode("utf-8")
+              version = re.search(r"^## Version: (\S+)$", toc, re.M).group(1)
+              assert re.fullmatch(r"\d+\.\d+\.\d+-beta\.\d+", version)
+              assert "## Interface: 16001" in toc
+              for line in toc.splitlines():
+                  if line.endswith(".lua"):
+                      assert "StoneFog/" + line in z.namelist()
+              for path in z.namelist():
+                  assert re.fullmatch(r"StoneFog/[A-Za-z0-9_]+(?:\.[A-Za-z]+)?", path)
+                  assert z.read(path) == subprocess.check_output(["git", "show", "HEAD:addons/" + path])
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  print("TAG=StoneFog-v" + version, file=f)
+          PY
+      - name: Publish the preview and compare the public download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create "$TAG" dist/StoneFog.zip --prerelease --target "$GITHUB_SHA" \
+            --title "$TAG" --notes '无限服 1.60.1 独立测试版。停用原版 Fogger 后用 /sfog 打开，/sfog test 对照，/sfog test short 查看简表。游戏内观感与性能待实测。详见插件 README 和 #5。'
+          curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/StoneFog.zip" -o "$RUNNER_TEMP/download.zip"
+          cmp dist/StoneFog.zip "$RUNNER_TEMP/download.zip"
+          sha256sum dist/StoneFog.zip

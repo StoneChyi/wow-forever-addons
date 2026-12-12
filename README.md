@@ -4,6 +4,7 @@
 
 | 插件 | 用途 | 下载与记录 |
 | --- | --- | --- |
+| **StoneFog 清雾** | 独立智能清雾、画质设置和帧时间对照测试，输入 `/sfog` | [安装说明与源码](addons/StoneFog) · [发行页](https://github.com/StoneChyi/wow-forever-addons/releases) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/5) |
 | **ForeverChatInput** | 单独移动聊天输入框，支持 EllesmereUI 解锁模式 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/ForeverChatInput-v1.1.3/ForeverChatInput.zip) · [源码](addons/ForeverChatInput) |
 | **ForeverShamanBuffFix** | 为无限服萨满恢复 EllesmereUI 冷却管理器里的强化风暴打击和乱舞追踪 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/ForeverShamanBuffFix-v1.0.0/ForeverShamanBuffFix.zip) · [源码](addons/ForeverShamanBuffFix) |
 | **WIM_EllesmereUI** | 为 WIM 私聊窗口添加 EllesmereUI 风格皮肤 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/latest/download/WIM_EllesmereUI.zip) · [源码](addons/WIM_EllesmereUI) |

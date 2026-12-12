@@ -1,5 +1,13 @@
 # 已知问题与后续计划
 
+## StoneFog 1.0.0-beta.1
+
+- [实机验证 #5](https://github.com/StoneChyi/wow-forever-addons/issues/5) 跟踪帧时间、视觉质量、字体和配置还原。停用 Fogger 及其它清雾功能，过图后等待 20 秒。固定视角运行 `/sfog test`，结束用 `/sfog test short` 查看结果。首尾关闭基线变化大于 10% 时重测。
+- 低频切换可能残雾或闪烁。固定 0/1 只改等级，可能重新积雾。若过图后画面持续发暗，请对照夜间页的「多次恢复光照」。待收集多轮 P95/P99、慢帧、写入次数和转镜观察后再调默认间隔，暂停时段另列。
+- 诊断统计 UI 帧间隔，不直接反映 GPU 呈现时间。保持游戏前台以免混入后台限帧。可单独对照 AdvancedInterfaceOptions 启用和停用时的开销。
+- 天气静音只处理 40 个音效，当前循环可能延迟生效。避免多个插件静音相同文件。异常强退无法保证还原。迁移前备份，新版使用独立存档和按键分组。
+- 在仓库根目录分别用 Lua 5.1 或 5.4 执行 `lua tests/StoneFog/engine.lua addons/StoneFog`，同样运行 graphics、bench、integration 和 ui 测试文件。
+
 ## ForeverHandbookTooltipFix 1.0.0
 
 - 用 `/df` 分别在装备库、BIS 候选和副本掉落页悬停。核对从简版到完整属性的过渡、快速从 A 换到 B、跨过 BIS 详情按钮、滚动复用列表行以及关闭手册时的表现。

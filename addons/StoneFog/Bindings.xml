@@ -1,0 +1,11 @@
+<Bindings>
+    <Binding name="STONEFOG_TOGGLE" header="STONEFOG" category="ADDONS">
+        StoneFog_Run("toggle")
+    </Binding>
+    <Binding name="STONEFOG_PANEL" category="ADDONS">
+        StoneFog_Run("")
+    </Binding>
+    <Binding name="STONEFOG_BOOST" category="ADDONS">
+        StoneFog_Run("boost")
+    </Binding>
+</Bindings>
