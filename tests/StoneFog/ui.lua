@@ -12,7 +12,7 @@ local Widget = {}
 local function nop() end
 for name in ("SetJustifyH SetJustifyV SetBackdrop SetBackdropBorderColor SetVertexColor SetTextColor " ..
         "SetFrameStrata SetClampedToScreen SetMovable EnableMouse RegisterForDrag RegisterForClicks " ..
-        "SetObeyStepOnDrag SetAllPoints SetOrientation SetTexCoord SetTexture SetOwner AddLine " ..
+        "SetObeyStepOnDrag SetAllPoints SetOrientation SetTexCoord SetTexture SetOwner " ..
         "SetFrameLevel StartMoving StopMovingOrSizing"):gmatch("%S+") do Widget[name] = nop end
 local function call(node, key, ...)
     if node.scripts[key] then node.scripts[key](node, ...) end
@@ -51,6 +51,7 @@ function Widget:ClearAllPoints() self.point=nil end
 function Widget:GetFont() return self.font or "default",self.fontSize or 12,"" end
 function Widget:SetFont(face,size) self.font,self.fontSize=face,size; return true end
 function Widget:SetText(t) self.text=t end
+function Widget:AddLine(t) self.lastLine=t end
 function Widget:IsShown() return self.shown end
 function Widget:IsVisible()
     return self.shown and (not self.parent or self.parent:IsVisible())
@@ -94,15 +95,45 @@ local function sliders(visible)
     end
     return list
 end
-local function click(label, y)
+local function button(label, y)
     for _,b in ipairs(nodes) do
         if b.kind=="Button" and b:IsVisible() and (b.text==label or (b.label and b.label.text==label))
             and (not y or b.point[3]==-y) then
-            call(b,"OnClick","LeftButton")
-            return
+            return b
         end
     end
     error("button not found: "..label)
+end
+local function click(label, y) call(button(label,y),"OnClick","LeftButton") end
+local function tooltip(label)
+    local b=button(label)
+    GameTooltip.lastLine=nil
+    call(b,"OnEnter")
+    assert(GameTooltip:IsShown() and GameTooltip.lastLine,label)
+    call(b,"OnLeave")
+    return GameTooltip.lastLine
+end
+-- Check direct children and allow one em per character for Chinese labels.
+-- The widget doubles cannot measure actual glyphs in the game font.
+local function checkFogLayout(page)
+    local stop, guard
+    for i,w in ipairs(page.children) do
+        local x,y=w.point[2],-w.point[3]
+        assert(x>=0 and y>=0 and x+w.w<=page.w and y+w.h<=page.h,"fog control outside page")
+        for j=1,i-1 do
+            local prev=page.children[j]
+            local left,top=prev.point[2],-prev.point[3]
+            assert(x+w.w<=left or left+prev.w<=x or y+w.h<=top or top+prev.h<=y,"fog controls overlap")
+        end
+        local f=w.label or w
+        if f.text and f.text:find("[\128-\255]") then
+            local _,chars=f.text:gsub("[^\128-\191]","")
+            assert(chars*f.fontSize<=f.w and f.fontSize<=f.h,f.text)
+            stop=stop or f.text:find("/sfog off",1,true)
+            guard=guard or f.text:find("60 FPS",1,true)
+        end
+    end
+    assert(stop and guard,"missing stop command or low-FPS warning")
 end
 local popup, settingsPanel
 function StaticPopup_Show(k) popup=assert(StaticPopupDialogs[k]) end
@@ -137,19 +168,39 @@ event("LOADING_SCREEN_DISABLED")
 local mini=assert(StoneFogMinimapButton)
 assert(settingsPanel and settingsPanel.name=="StoneFog" and not StoneFogWindow and #sliders()==0)
 call(mini,"OnEnter");assert(GameTooltip:IsShown())
+assert(GameTooltip.lastLine:find("/sfog off",1,true))
 call(mini,"OnLeave");assert(not GameTooltip:IsShown())
 call(mini,"OnDragStart");ticks(1);call(mini,"OnDragStop")
 assert(S.db.minimapAngle==90 and not mini.scripts.OnUpdate)
+ticks(500) -- let the scene settle before opting in
+assert(S.db.mode=="off" and not writes.volumeFogLevel)
 call(mini,"OnClick","RightButton")
-assert(S.db.mode=="auto" and not StoneFogWindow)
+assert(S.db.mode=="steady" and not StoneFogWindow)
 call(mini,"OnClick","LeftButton")
 local main=assert(StoneFogWindow)
 assert(main:IsShown() and main.scripts.OnUpdate and #sliders()==1)
+assert(main.w==530 and main.h==536)
+checkFogLayout(button("稳景").parent)
+assert(tooltip("固定 0"):find("不保证清雾",1,true))
+assert(tooltip("稳景"):find("仍可能闪烁",1,true))
+assert(tooltip("同帧实验"):find("可能无法清雾",1,true))
 click("低")
 ticks(55)
 assert(S.db.mode=="low" and writes.volumeFogLevel>0)
 click("仅停止清雾")
 assert(S.db.mode=="off" and values.volumeFogLevel=="2")
+click("稳景")
+local start=writes.volumeFogLevel
+ticks(3)
+assert(S.db.mode=="steady" and writes.volumeFogLevel==start+1)
+click("同帧实验")
+start=writes.volumeFogLevel
+ticks(4)
+assert(S.db.mode=="pair" and writes.volumeFogLevel==start+2 and values.volumeFogLevel=="0")
+click("测试");click("当前档 35 秒")
+assert(S.IsTesting() and S.TestStatus():find("同帧实验",1,true))
+S.ToggleUI();click("仅停止清雾")
+assert(not S.IsTesting() and S.db.mode=="off" and values.volumeFogLevel=="2")
 click("画面");click("高",65)
 assert(S.db.choices.view==9 and values.graphicsViewDistance=="9")
 click("继承",65)
@@ -198,6 +249,11 @@ local opts=sliders(true)
 opts[1]:SetValue(130);call(opts[1],"OnMouseUp","LeftButton")
 opts[2]:SetValue(70);call(opts[2],"OnMouseUp","LeftButton")
 assert(main.scale==1.3 and main.alpha==.7)
+opts[3]:SetValue(130);call(opts[3],"OnMouseUp","LeftButton")
+click("清雾")
+assert(button("稳景").label.fontSize==16)
+checkFogLayout(button("稳景").parent)
+click("外观")
 click("关",251)
 assert(not mini:IsShown() and S.db.minimap.hide)
 click("恢复外观")
@@ -260,7 +316,7 @@ S.ResetStyle()
 assert(shown and not S.db.minimap.hide)
 launcher.OnTooltipShow(GameTooltip)
 launcher.OnClick(nil,"RightButton")
-assert(S.db.mode=="auto")
+assert(S.db.mode=="steady")
 launcher.OnClick(nil,"RightButton")
 assert(S.db.mode=="off")
 launcher.OnClick(nil,"LeftButton")

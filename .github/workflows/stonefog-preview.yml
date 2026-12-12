@@ -42,7 +42,7 @@ jobs:
         run: |
           set -eu
           gh release create "$TAG" dist/StoneFog.zip --prerelease --target "$GITHUB_SHA" \
-            --title "$TAG" --notes '无限服 1.60.1 独立测试版。停用原版 Fogger 后用 /sfog 打开，/sfog test 对照，/sfog test short 查看简表。游戏内观感与性能待实测。详见插件 README 和 #5。'
+            --title "$TAG" --notes '无限服 1.60.1 独立测试版。请停用原版 Fogger。/sfog steady 试用稳景，/sfog pair 为可选的同帧实验，可能回雾或掉帧。若闪烁请立即 /sfog off。游戏内观感与性能待实测，详见插件 README 和 #5。'
           curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/StoneFog.zip" -o "$RUNNER_TEMP/download.zip"
           cmp dist/StoneFog.zip "$RUNNER_TEMP/download.zip"

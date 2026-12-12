@@ -3,7 +3,9 @@ local addon, S = ...
 local events = CreateFrame("Frame")
 local initialized, loading, timer, generation = false, true, nil, 0
 local ready, dirty = false, false
-local labels = {off="关",auto="智能",low="低",medium="中",high="高",static0="固定 0",static1="固定 1"}
+local labels = {off="关",auto="智能",low="低",medium="中",high="高",static0="固定 0",static1="固定 1",
+    steady="稳景",pair="同帧实验"}
+local startupNotice
 S.labels = labels
 BINDING_HEADER_STONEFOG = "StoneFog 清雾"
 BINDING_NAME_STONEFOG_TOGGLE = "开启 / 关闭清雾"
@@ -27,9 +29,17 @@ local function number(v, fallback, lo, hi)
 end
 local function sanitize(d)
     d = type(d) == "table" and d or {}
-    d.schema = 1
+    -- Keep the old selection available, but do not resume a flickering mode on upgrade.
+    if d.schema == 1 and (d.mode == "auto" or d.mode == "high" or d.mode == "medium" or d.mode == "low") then
+        d.lastMode, d.mode = d.mode, "off"
+        startupNotice = "升级后已暂停旧档，原选择已保留。/sfog steady 试用稳景，若闪烁请立即 /sfog off。"
+    elseif d.mode == "pair" then
+        d.lastMode, d.mode = "pair", "off"
+        startupNotice = "同帧实验在重载后已关闭。"
+    end
+    d.schema = 2
     if not labels[d.mode] then d.mode = "off" end
-    if not labels[d.lastMode] or d.lastMode == "off" then d.lastMode = "auto" end
+    if not labels[d.lastMode] or d.lastMode == "off" then d.lastMode = "steady" end
     if d.preset ~= "clear" and d.preset ~= "eco" then d.preset = "balanced" end
     if d.combat ~= "reduce" and d.combat ~= "pause" then d.combat = "keep" end
     d.target = math.floor(number(d.target, 144, 30, 360))
@@ -116,7 +126,7 @@ end
 function S.Reset()
     S.Mode("off")
     local d=S.db
-    d.combat,d.target,d.lastMode,d.preset="keep",144,"auto","balanced"
+    d.combat,d.target,d.lastMode,d.preset="keep",144,"steady","balanced"
     d.raid,d.party,d.compat,d.zones=false,false,false,{}
     S.GraphicsReset()
     S.Refresh()
@@ -124,7 +134,7 @@ function S.Reset()
 end
 function S.Status()
     local title,a,ok,fail,r = S.EngineStats()
-    S.Print(("选择 %s  |  实际 %s  |  目标 %d FPS  |  雾等级 %s"):format(
+    S.Print(("选择 %s  |  实际 %s  |  智能目标 %d FPS  |  雾等级 %s"):format(
         labels[S.db.mode],title,S.db.target,tostring(C_CVar.GetCVar("volumeFogLevel"))))
     S.Print(("本次登录累计尝试 %d，成功 %d，失败 %d，恢复 %d。"):format(a,ok,fail,r))
 end
@@ -156,9 +166,10 @@ local function command(input)
         S.CancelForChange()
         S.SetNight("mode",arg=="" and (d.nightMode.mode=="off" and "on" or "off") or arg)
     else
+        S.Print("/sfog steady 稳景  ·  pair 同帧实验（可能回雾或掉帧）  ·  闪烁请立即 /sfog off")
         S.Print("/sfog 打开面板  ·  auto / low / medium / high / static0 / static1 / off")
         S.Print("toggle 开关  ·  boost 高清 5 秒  ·  target 144  ·  status 状态  ·  reset 还原")
-        S.Print("test 快测  ·  test current 当前档  ·  test full 完整测试  ·  stop 取消  ·  report 结果")
+        S.Print("test current 当前档  ·  test quick / full 含高档，可能闪烁  ·  stop 取消  ·  report 结果")
         S.Print("night off/auto/on 夜间  ·  options 设置  ·  更多命令见插件说明。")
     end
 end
@@ -223,9 +234,10 @@ local function onEvent(self,event,a)
         S.EngineInit()
         ready=true
         S.InitUI()
+        if startupNotice then S.Print(startupNotice) end
         if not S.db.intro then
             S.db.intro=true
-            S.Print("输入 /sfog 开面板。/sfog test 对照测试，/sfog off 随时关闭。")
+            S.Print("输入 /sfog 开面板。/sfog steady 试用稳景，若闪烁请立即 /sfog off。")
         end
         return
     end

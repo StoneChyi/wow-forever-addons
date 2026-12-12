@@ -3,7 +3,7 @@
 ## Title-zhCN: StoneFog 清雾
 ## Notes: Adaptive fog control, graphics settings and frame pacing tests. /sfog
 ## Notes-zhCN: 独立清雾、画质管理和帧时间对照测试。输入 /sfog。请先停用原版 Fogger。
-## Version: 1.0.0-beta.1
+## Version: 1.0.0-beta.2
 ## Author: StoneChyi, based on Fogger by Wern
 ## IconTexture: Interface\Icons\Spell_Frost_FrostNova
 ## SavedVariables: StoneFogDB

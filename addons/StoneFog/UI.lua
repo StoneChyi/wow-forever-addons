@@ -135,21 +135,26 @@ local function policy(p,y,key,name,values,desc)
     row(p,y,name,values or binary,function() return db[key] end,function(v) S.Policy(key,v) end,desc)
 end
 local function fogPage(p)
-    section(p,"清雾强度",0)
-    row(p,27,"运行模式",{{"off","关"},{"auto","智能"},{"low","低"},{"medium","中"},{"high","高"}},
+    section(p,"清雾强度  ·  若闪烁，请立即输入 /sfog off",0)
+    row(p,26,"运行模式",{{"off","关"},{"auto","智能"},{"low","低"},{"medium","中"},{"high","高"}},
         function() return db.mode end,S.Mode,"智能按帧率调节。原版低、中、高每 4、2、1 帧修改一次雾等级，高档可能明显掉帧。")
-    row(p,62,"固定等级 · 试验",{{"static0","固定 0"},{"static1","固定 1"}},
-        function() return db.mode end,S.Mode,"只设一次，雾可能重新积累。点击上方「关」恢复。")
-    button(p,"临时高清 5 秒",20,103,154,28,function() S.Boost() end,"仅在清雾运行时生效，再按一次提前结束。")
-    text(p,"原版高档按帧清雾，适合短时观察。",182,102,329,30,12,true)
-    section(p,"智能档策略",146)
-    policy(p,175,"preset","清晰度上限",{{"clear","清晰"},{"balanced","均衡"},{"eco","节能"}},"从左至右，写入上限分别为每秒 30、24、18 次，且最少间隔 4、6、8 帧。")
-    slider(p,209,"目标帧率",30,360,1,function() return db.target end,function(v) S.Policy("target",v) end,
+    row(p,58,"固定档仍可能有雾",{{"static0","固定 0"},{"static1","固定 1"}},
+        function() return db.mode end,S.Mode,"只设一次，不再切换。固定 0 也不保证清雾。点击「关」恢复。")
+    row(p,90,"手动试用",{
+        {"steady","稳景","每 3 帧切换一次雾效等级，不自动降档。\n仍可能闪烁。过图后等待 5 秒再启动。"},
+        {"pair","同帧实验","每 4 帧在同一帧内先写 1 再写 0，最终为 0。\n可能无法清雾或明显掉帧。\n过图后等待 5 秒再启动，重载界面后关闭。"},
+    },function() return db.mode end,S.Mode)
+    text(p,"这两档连续两秒低于 60 FPS 时停用并还原。",20,119,W-40,20,12,true)
+    button(p,"临时高清 5 秒",20,141,154,28,function() S.Boost() end,"仅在清雾运行时生效，再按一次提前结束。")
+    text(p,"每帧切换，可能闪烁或明显掉帧。",180,141,326,28,12,true)
+    section(p,"智能档策略",173)
+    policy(p,198,"preset","清晰度上限",{{"clear","清晰"},{"balanced","均衡"},{"eco","节能"}},"从左至右，写入上限分别为每秒 30、24、18 次，且最少间隔 4、6、8 帧。")
+    slider(p,229,"目标帧率",30,360,1,function() return db.target end,function(v) S.Policy("target",v) end,
         "只调节清雾频率，不修改客户端限帧。",nil," fps")
-    policy(p,244,"combat","战斗中",{{"keep","保持"},{"reduce","降档"},{"pause","暂停"}})
-    policy(p,279,"party","小队副本暂停")
-    policy(p,314,"raid","团队副本暂停")
-    row(p,349,"当前地图暂停",binary,function()
+    policy(p,261,"combat","战斗中",{{"keep","保持"},{"reduce","降档"},{"pause","暂停"}})
+    policy(p,292,"party","小队副本暂停")
+    policy(p,323,"raid","团队副本暂停")
+    row(p,354,"当前地图暂停",binary,function()
         local id=S.MapID();return (id and db.zones[id]) or false end,S.Zone,"再次关闭即可移除当前地图的排除记录。仅智能模式生效。")
 end
 local function graphicsPage(p)
@@ -187,7 +192,7 @@ local function nightPage(p)
     end
     text(p,"以游戏内时间为准。调亮度和对比度时，白天可预览 3 秒。",20,250,W-40,55,12,true)
     section(p,"过图兼容",312)
-    policy(p,344,"compat","多次恢复光照",binary,"若过图后画面持续发暗再开启。过图后 15 秒内会短暂中止并重启清雾，测试前等待 20 秒。")
+    policy(p,344,"compat","多次恢复光照",binary,"仅适用智能、低、中、高。若过图后画面持续发暗再开启。\n过图后 15 秒内会多次暂停并恢复清雾，测试前等待 20 秒。")
 end
 
 local function advancedPage(p)
@@ -244,12 +249,12 @@ local function optionsPage(p)
 end
 local function testPage(p)
     section(p,"帧时间对照测试",0)
-    text(p,"脱战后原地保持视角和游戏前台。快测依次比较关、高、低、智能、关。\n高档可能明显掉帧。测试结束恢复原模式，进战或过图会中断。",20,26,W-40,63,12,true)
+    text(p,"快测和完整测试含高档，可能闪烁或掉帧。\n若闪烁请立即输入 /sfog off，停测并关闭清雾。\n脱战后固定视角，保持游戏在前台。进战或过图会中断。",20,25,W-40,69,12)
     local function go(name)
         S.Test(name)
         if S.IsTesting() then wnd:Hide() end
     end
-    button(p,"快测 65 秒",20,98,156,31,function() go("quick") end)
+    button(p,"快测 65 秒",20,98,156,31,function() go("quick") end,"依次测试关、高、低、智能、关。")
     button(p,"当前档 35 秒",184,98,156,31,function() go("current") end)
     button(p,"完整 9 分 55 秒",348,98,158,31,function() go("full") end,"包含同值写入、固定雾等级和不同清雾间隔。")
     button(p,"停止测试",20,136,156,31,function() S.Test("stop") end)
@@ -269,7 +274,7 @@ local function testPage(p)
     end
     listen(p,function()
         local ok,str=pcall(lines,db.lastTest)
-        summary:SetText(ok and str or "暂无记录。\n\n/sfog test 开始快测，/sfog stop 随时停止。")
+        summary:SetText(ok and str or "暂无记录。\n\n/sfog stop 停止测试，恢复原档。\n/sfog off 停止测试并关闭清雾。")
     end)
 end
 
@@ -353,7 +358,7 @@ local function build()
     end
     wnd.actions={}
     rate=text(wnd,"",20,490,230,30,12,true)
-    button(wnd,"仅停止清雾",258,489,122,30,function() S.Mode("off") end)
+    button(wnd,"仅停止清雾",258,489,122,30,function() S.Mode("off") end,"/sfog off 停止测试和清雾，保留画质与夜间设置。")
     button(wnd,"全部还原",387,489,119,30,function() S.ConfirmReset() end)
     wnd:SetScript("OnShow",function()
         lastTime=GetTime();lastWrites=select(3,S.EngineStats())
@@ -381,6 +386,7 @@ end
 local function miniTip(tt)
     tt:AddLine("StoneFog  ·  "..(S.EngineStats()),.36,.9,.8)
     tt:AddLine("左键打开面板，右键切换清雾。",1,1,1)
+    tt:AddLine("若闪烁，请立即输入 /sfog off。",1,.84,.45)
 end
 applyMinimap=function()
     db.minimap.hide=not db.showMinimap

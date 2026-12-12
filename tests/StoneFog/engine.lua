@@ -27,6 +27,8 @@ C_CVar = {
     SetCVar = function(k, v)
         assert(k == "volumeFogLevel")
         if modeFault == "denied" or (modeFault == "restore" and v == 2) then return false end
+        if (modeFault == "deny0" and v == 0) or (modeFault == "deny1" and v == 1) then return false end
+        if modeFault == "hijack" and v == 1 then fog = 3; return true end
         if modeFault == "exception" then error("locked") end
         fog, writes = v, writes + 1
         if modeFault ~= "noreturn" then return true end
@@ -234,4 +236,77 @@ assert(not S.EngineReady())
 idle(2)
 local _, attempts, success, errors, restored = S.EngineStats()
 assert(attempts == success + errors and errors == 2 and success + restored == writes)
+
+-- Fixed cadence remains independent of the old target, combat rules and speed cap.
+db.mode, db.compat, db.target, combat = "off", true, 360, true
+S.EngineResume()
+for _, mode in ipairs({"steady","pair"}) do
+    for _, fps in ipairs({60, 72, 120, 144, 180, 250}) do
+        choose(mode)
+        for i = 1, 3 * fps do
+            local n = frames(fps, 1)
+            if mode == "pair" then
+                assert(fog == 0 and n == (i % 4 == 0 and 2 or 0))
+            else
+                assert(n == (i % 3 == 0 and 1 or 0))
+            end
+        end
+        choose("off")
+        idle(2)
+    end
+    -- A single low window is tolerated. The second consecutive one latches off.
+    choose(mode)
+    frames(30, 30)
+    frames(60, 60)
+    frames(59, 59)
+    assert(S.EngineActive() and not S.EngineFault())
+    frames(59, 59)
+    assert(S.EngineFault() and db.mode == "off")
+    idle(2)
+    S.EngineUpdate()
+    S.EngineResume()
+    advance(40)
+    idle(2)
+    -- No compatibility re-kicks during the new modes, and no late restart on off.
+    db.mode = mode
+    S.EngineResume()
+    advance(4.95)
+    assert(not script and fog == 2)
+    advance(.1)
+    assert(script and countTimers() == 0)
+    choose("off")
+    idle(2)
+end
+for _, initial in ipairs({0,1,2}) do
+    fog, modeFault = initial, "noreturn"
+    choose("pair")
+    assert(fog == 0)
+    assert(frames(120, 4) == 2 and fog == 0)
+    choose("off")
+    idle(initial)
+end
+-- Neither a failed first write nor an outside change may trigger a blind second write.
+fog, modeFault = 2, nil
+for _, failure in ipairs({"deny1","deny0","hijack"}) do
+    choose("pair")
+    modeFault = failure
+    local _, a = S.EngineStats()
+    frames(90, 4)
+    local _, b = S.EngineStats()
+    assert(S.EngineFault() and b - a == (failure == "deny0" and 2 or 1))
+    modeFault = nil
+    choose("off")
+    idle(failure == "hijack" and 3 or 2)
+end
+fog, modeFault = 0, "deny0"
+choose("pair")
+frames(120, 4)
+assert(S.EngineFault() and not S.EngineReady() and not script and fog == 1)
+modeFault = nil
+choose("off")
+idle(0)
+assert(S.EngineReady())
+local _, attempted, accepted, failed, restored2 = S.EngineStats()
+assert(attempted == accepted + failed and failed == errors + 4 and accepted + restored2 == writes)
+success, errors, restored = accepted, failed, restored2
 print("StoneFog engine OK", _VERSION, success, errors, restored)

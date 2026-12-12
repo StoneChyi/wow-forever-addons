@@ -7,6 +7,7 @@ local full = {
 }
 local labels = {
     off = "关", high = "高", medium = "中", low = "低", auto = "智能",
+    steady = "稳景", pair = "同帧实验",
     empty = "空调度", same = "同值写", static0 = "静态0", static1 = "静态1",
     n5 = "间隔5", n6 = "间隔6", n8 = "间隔8", n9 = "间隔9",
     clear = "清晰", balanced = "均衡", eco = "节能",
@@ -115,6 +116,11 @@ function S.TestStatus()
         t.warming and "预热" or "采样", ceil(math.max(0, (t.warming and t.warm or t.sample) - t.time)))
 end
 
+local function engineFault()
+    local fault = S.EngineFault and S.EngineFault()
+    if fault then return type(fault) == "string" and fault or "清雾引擎异常" end
+end
+
 local function finish(reason)
     local t = run
     if not t then return end
@@ -123,10 +129,9 @@ local function finish(reason)
     t.hist = nil
     local ok, restored, err = pcall(S.SetTrial, nil)
     if not ok or restored == false then
-        S.Print("恢复原模式失败，请用 /sfog off 检查。" .. tostring(err or ""))
-    end
-    if reason then
-        S.Print("已停止测试，" .. reason .. "。")
+        S.Print("已停止测试，恢复原模式失败，请用 /sfog off 检查。" .. tostring(err or reason or ""))
+    elseif reason then
+        S.Print("已停止测试，" .. reason:gsub("。$", "") .. "。")
     else
         local result = { version = 1, rows = t.rows, before = t.before, after = memory(),
             target = t.target, preset = t.preset }
@@ -170,7 +175,8 @@ end
 local function update(_, dt)
     local t = run
     if not t or dt <= 0 then return end
-    if S.EngineFault and S.EngineFault() then return finish("清雾引擎异常") end
+    local fault = engineFault()
+    if fault then return finish(fault) end
     if S.blocked or not S.EngineReady() then return finish("当前场景不可测试") end
     t.time = t.time + dt
     if t.warming then
@@ -202,9 +208,15 @@ function S.Test(arg)
     end
     if run then return S.Print(S.TestStatus() .. "，输入 /sfog test stop 停止。") end
     if cmd == "report" or cmd == "short" then return report(S.db.lastTest, cmd == "short") end
+    local fault = engineFault()
+    if fault then return S.Print("无法开始测试，" .. fault) end
     if S.blocked or not S.EngineReady() then return S.Print("请等清雾引擎就绪后再测试。") end
     if InCombatLockdown and InCombatLockdown() then return S.Print("请脱战后测试。") end
     local plan, warm, sample = nil, 5, 30
+    if cmd == "" and (S.db.mode == "steady" or S.db.mode == "pair") then
+        cmd = "current"
+        S.Print("已选择" .. labels[S.db.mode] .. "，本次只测当前档。/sfog test quick 会切到高档，可能闪烁。")
+    end
     if cmd == "" or cmd == "quick" then
         plan, warm, sample = quick, 3, 10
     elseif cmd == "full" then
