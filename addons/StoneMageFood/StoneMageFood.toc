@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: StoneMageFood
+## Title-zhCN: |cff69ccf0[Stone]|r 露露工具箱 · 法师食水
+## Notes: Adds conjured food and water to RurutiaSuite's Other consumables group.
+## Notes-zhCN: 在露露工具箱的消耗品其他组中增加法师食水菜单，所有职业均可使用。
+## Version: 1.0.0
+## Author: StoneChyi
+## Dependencies: RurutiaSuite
+
+StoneMageFood.lua

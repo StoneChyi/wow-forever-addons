@@ -1,5 +1,11 @@
 # 已知问题与后续计划
 
+## StoneMageFood 1.0.0
+
+- 适配无限服 1.60.1（接口 16001）与露露工具箱 5.1.6。独立安装，不含工具箱源码或资源。更新工具箱后需复核目录、分类菜单和运行时索引。若上游已收录某个物品 ID，补丁保留其原位置并跳过该物品。
+- 在仓库根目录用 Lua 5.1 和 5.4 分别运行 `lua tests/StoneMageFood/integration.lua addons/StoneMageFood ../_forever_/Interface/AddOns/RurutiaSuite`。最后一个参数可换为本机的工具箱目录。测试模拟游戏 API，无法确认客户端安全按钮实际执行、图标与恢复效果。
+- [游戏内验证 #6](https://github.com/StoneChyi/wow-forever-addons/issues/6) 跟进制造、交易、消耗、重载和脱战刷新。如有物品缺失，先检查「仅显示持有物品」「食物最低需求等级」及单项勾选，再对照物品 ID 和版本。后续新增等级按无限服实际物品 ID 补录。
+
 ## StoneFog 1.0.0-beta.2
 
 - [实机验证 #5](https://github.com/StoneChyi/wow-forever-addons/issues/5) 跟踪静止时屏幕及天空闪烁。beta.1 收到帧率改善、停用清雾后闪烁消失的反馈。渲染设置变化记录不包含画面亮度，无法区分积雾、等级交替和渲染器重置。看到闪烁立即 /sfog off，无需继续测试。

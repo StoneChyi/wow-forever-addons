@@ -1,0 +1,46 @@
+name: StoneMageFood release
+on:
+  push:
+    branches: [main]
+    paths: ['addons/StoneMageFood/StoneMageFood.toc']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: startsWith(github.event.head_commit.message, 'Release StoneMageFood ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build StoneMageFood and verify its files against the commit
+        run: |
+          python3 scripts/build_release.py --ref "$GITHUB_SHA"
+          python3 - <<'PY'
+          import os, re, subprocess, zipfile
+          with zipfile.ZipFile("dist/StoneMageFood.zip") as archive:
+              assert sorted(archive.namelist()) == ["StoneMageFood/StoneMageFood.lua", "StoneMageFood/StoneMageFood.toc"]
+              for path in archive.namelist():
+                  assert archive.read(path) == subprocess.check_output(["git", "show", "HEAD:addons/" + path])
+              toc = archive.read("StoneMageFood/StoneMageFood.toc").decode().splitlines()
+              assert "## Interface: 16001" in toc and "## Dependencies: RurutiaSuite" in toc
+              assert "StoneMageFood.lua" in toc
+              version = next(line.split()[-1] for line in toc if line.startswith("## Version: "))
+              assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  print("TAG=StoneMageFood-v" + version, file=f)
+          PY
+      - name: Publish and check the anonymous download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create "$TAG" dist/StoneMageFood.zip --target "$GITHUB_SHA" --latest=false \
+            --title "$TAG" --notes '无限服 1.60.1 独立补丁，依赖露露工具箱。解压到 _forever_/Interface/AddOns/，重启游戏并启用两个插件。在消耗品其他组悬停「法师食水」，左键使用背包中的食物或水。已对照 RurutiaSuite 5.1.6 离线测试，实机验证见 #6。'
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/StoneMageFood.zip" -o "$RUNNER_TEMP/download.zip"
+          cmp dist/StoneMageFood.zip "$RUNNER_TEMP/download.zip"
+          sha256sum dist/StoneMageFood.zip
