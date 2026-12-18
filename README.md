@@ -4,7 +4,7 @@
 
 | 插件 | 用途 | 下载与记录 |
 | --- | --- | --- |
-| **StoneMageFood 法师食水** | 在露露工具箱消耗品的其他组加入法师食物和水 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneMageFood-v1.0.0/StoneMageFood.zip) · [源码](addons/StoneMageFood) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/6) |
+| **StoneMageFood 法师食水** | 在露露工具箱消耗品的其他组分别显示法师食物和饮水 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneMageFood-v1.1.0/StoneMageFood.zip) · [源码](addons/StoneMageFood) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/6) |
 | **StoneFog 清雾** | 独立智能清雾、画质设置和帧时间对照测试，输入 `/sfog` | [安装说明与源码](addons/StoneFog) · [发行页](https://github.com/StoneChyi/wow-forever-addons/releases) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/5) |
 | **ForeverChatInput** | 单独移动聊天输入框，支持 EllesmereUI 解锁模式 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/ForeverChatInput-v1.1.3/ForeverChatInput.zip) · [源码](addons/ForeverChatInput) |
 | **ForeverShamanBuffFix** | 为无限服萨满恢复 EllesmereUI 冷却管理器里的强化风暴打击和乱舞追踪 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/ForeverShamanBuffFix-v1.0.0/ForeverShamanBuffFix.zip) · [源码](addons/ForeverShamanBuffFix) |
@@ -18,7 +18,9 @@ TotemTimers 上游保留全部权利。两个图腾插件的自定义改动在�
 
 将 ZIP 解压到 `_forever_/Interface/AddOns/`，使 `StoneMageFood` 与 `RurutiaSuite` 目录并列。重启客户端，启用露露工具箱和「[Stone] 露露工具箱 · 法师食水」。已对照工具箱 5.1.6 离线验证。
 
-背包中放入法师制造的食物或水，在消耗品「其他组」悬停「法师食水」图标，左键使用对应物品。法师和收到食水的其他职业都能用。输入 `/rs`，在「消耗品 → 物品过滤 → 其他组」搜索“魔法”或物品 ID。默认仅显示持有物品，低级食水还受「食物最低需求等级」影响。停用补丁并重载即可移除入口。
+在消耗品「其他组」悬停「法师食物」或「法师饮水」图标，左键使用对应物品。开启「记住上次使用」后，两类可分别点击主图标使用上次选择的物品。所有职业都能用。
+
+默认只显示背包中有的类别。输入 `/rs`，在「消耗品 → 物品过滤 → 其他组」搜索“魔法”或物品 ID。低级食物和水都受「食物最低需求等级」影响。停用补丁并重载即可移除两个入口。
 
 ## 安装 ForeverChatInput
 
