@@ -46,7 +46,7 @@ jobs:
         run: |
           set -eu
           gh release create "$TAG" dist/MageAoERadar.zip --target "$GITHUB_SHA" --latest=false \
-            --title "$TAG" --notes '无限服 1.60.1 简体中文版。解压至 _forever_/Interface/AddOns/，重启客户端。输入 /radar 打开设置，/radar test 切换模拟敌人。可独立运行。基于 trimsane 的 MIT 授权版本，未包含 MageAoE。离线测试及待实测项目见 #7。'
+            --title "$TAG" --notes '无限服 1.60.1 简体中文版。解压至 _forever_/Interface/AddOns/，重启客户端。输入 /radar 管理显示开关。中央面板默认关闭，用 /radar panel on 开启。姓名板、卷轴和独立提醒均可单独开关。可独立运行。基于 trimsane 的 MIT 授权版本，未包含 MageAoE。离线测试及待实测项目见 #7。'
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/MageAoERadar.zip" -o "$RUNNER_TEMP/download.zip"
           cmp dist/MageAoERadar.zip "$RUNNER_TEMP/download.zip"

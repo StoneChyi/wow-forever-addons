@@ -4,8 +4,8 @@
 
 | 插件 | 用途 | 下载与记录 |
 | --- | --- | --- |
-| **MageAoERadar 法师 AOE 雷达** | 姓名板距离、魔爆术范围、引怪警示和卷轴解读，输入 `/radar` | [独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/MageAoERadar-v1.12.3-zhCN.1/MageAoERadar.zip) · [源码](addons/MageAoERadar) · [实测](https://github.com/StoneChyi/wow-forever-addons/issues/7) |
-| **MageAoE 法师 A 怪助手** | 练级点、天赋、准备、刷金和拉怪面板，输入 `/aoe`。上游保留全部权利，仅记录本地汉化 | [修改记录](CHANGELOG.md#mageaoe) · [作者原版](https://www.curseforge.com/wow/addons/mageaoe/files/10284820) |
+| **MageAoERadar 法师 AOE 雷达** | 姓名板距离、魔爆术范围、引怪警示和卷轴解读，输入 `/radar` | [独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/MageAoERadar-v1.12.3-zhCN.2/MageAoERadar.zip) · [源码](addons/MageAoERadar) · [实测](https://github.com/StoneChyi/wow-forever-addons/issues/7) |
+| **MageAoE 法师 A 怪助手** | 练级点、天赋、准备、刷金和拉怪面板，输入 `/aoe show` 管理显示并保存。上游保留全部权利，仅记录本地汉化 | [修改记录](CHANGELOG.md#mageaoe) · [作者原版](https://www.curseforge.com/wow/addons/mageaoe/files/10284820) |
 | **StoneMageFood 法师食水** | 在露露工具箱消耗品的其他组分别显示法师食物和饮水 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneMageFood-v1.1.0/StoneMageFood.zip) · [源码](addons/StoneMageFood) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/6) |
 | **StoneFog 清雾** | 独立智能清雾、画质设置和帧时间对照测试，输入 `/sfog` | [安装说明与源码](addons/StoneFog) · [发行页](https://github.com/StoneChyi/wow-forever-addons/releases) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/5) |
 | **ForeverChatInput** | 单独移动聊天输入框，支持 EllesmereUI 解锁模式 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/ForeverChatInput-v1.1.3/ForeverChatInput.zip) · [源码](addons/ForeverChatInput) |
@@ -18,7 +18,15 @@ TotemTimers 上游保留全部权利。两个图腾插件的自定义改动在�
 
 ## 安装 MageAoERadar
 
-将独立 ZIP 解压到 `_forever_/Interface/AddOns/`，确认 `MageAoERadar/MageAoERadar.toc` 只嵌套一层插件目录。重启游戏，在插件列表启用「法师 AOE 雷达」。输入 `/radar` 打开设置，`/radar test` 开关模拟敌人。蓝色 C 代表施法者，橙色 M 代表近战。解读卷轴可在按键设置的插件分类中绑定快捷键，每次按键解读一张。
+将独立 ZIP 解压到 `_forever_/Interface/AddOns/`，确认 `MageAoERadar/MageAoERadar.toc` 只嵌套一层插件目录。重启游戏，在插件列表启用「法师 AOE 雷达」。输入 `/radar` 打开“显示开关”，点击“详细设置”调整位置、缩放和提示音。中央面板默认关闭，开启后可用 `/radar test` 切换模拟敌人。
+
+| 功能 | 开启 | 关闭 |
+| --- | --- | --- |
+| 中央雷达面板 | `/radar panel on` | `/radar panel off` |
+| 姓名板标签 | `/radar plates on` | `/radar plates off` |
+| 卷轴解读 | `/radar scroll on` | `/radar scroll off` |
+
+关闭整组会保留各子项的设置。蓝色 C 代表施法者，橙色 M 代表近战。解读卷轴可在按键设置的插件分类中绑定快捷键，每次按键解读一张。
 
 基于 [trimsane 的 Mage AoE Radar Forever](https://www.curseforge.com/wow/addons/mage-aoe-radar-forever) 制作，沿用 [MIT 许可](addons/MageAoERadar/LICENSE)。可独立运行。汉化版与原版共用目录和设置，更新上游版本会覆盖汉化。
 

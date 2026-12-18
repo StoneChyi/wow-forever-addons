@@ -272,7 +272,7 @@ local bCount = btn:CreateFontString(nil, "OVERLAY")
 bCount:SetFont(FONT, 14, "OUTLINE")
 bCount:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 2)
 
-local scrollsLeft, aimPending = 0, false
+local scrollsLeft, aimPending, placed = 0, false, false
 btn:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine("理解")
@@ -283,12 +283,23 @@ end)
 btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local function aim(counts, n, bag, slot)
+  if counts then scrollsLeft = n end
   if InCombatLockdown() then aimPending = true; return end
   aimPending = false
-  if not counts then counts, n, bag, slot = bagCounts() end
-  scrollsLeft = n
-  local known = C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(COMPREHEND)
-  if not bag or not known or DB().comprehend == false then   -- on by default; one tick turns it off
+  local d = DB()
+  if not d then return end
+  if not placed then
+    local p = d.comprehendPoint or { "CENTER", "CENTER", 220, -170 }
+    btn:ClearAllPoints(); btn:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    placed = true
+  end
+  local enabled = d.comprehend ~= false and d.scrollButton ~= false
+  if enabled and not counts then
+    counts, n, bag, slot = bagCounts()
+    scrollsLeft = n
+  end
+  local known = enabled and C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(COMPREHEND)
+  if not bag or not known then
     btn:SetAttribute("type", nil)   -- a key press with nothing to aim at does nothing
     btn:Hide()
     return
@@ -374,7 +385,11 @@ tCount:SetPoint("TOPRIGHT", -22, -6)
 local tClose = CreateFrame("Button", nil, tbl, "UIPanelCloseButton")
 tClose:SetSize(18, 18)
 tClose:SetPoint("TOPRIGHT", 0, 0)
-tClose:SetScript("OnClick", function() tbl:Hide() end)   -- comes back with the next scroll
+tClose:SetScript("OnClick", function()
+  DB().comprehendTable = false
+  tbl:Hide()
+  if FR.RefreshOptions then FR.RefreshOptions() end
+end)
 local tRows, tFoot = {}, tbl:CreateFontString(nil, "OVERLAY")
 tFoot:SetFont(FONT, 11, "OUTLINE")
 tFoot:SetTextColor(0.65, 0.68, 0.74)
@@ -412,22 +427,28 @@ end
 
 ------------------------------------------------------------------ a scroll was read: what came out
 local lastAnnounceAt = -10   -- the bag safety net stays quiet right after a notice (no double for one scroll)
+local previewID = 0
 local function announce(r)
-  lastAnnounceAt = GetTime()
-  FR.RateResult(r)
   local d = DB()
-  if d.comprehend == false and not r.example then return end   -- on by default
+  if not d or d.comprehend == false or (r.example and d.scrollNotice == false) then return end
+  previewID = previewID + 1  -- a live result also supersedes a delayed preview
+  if not r.example then lastAnnounceAt = GetTime() end
+  FR.RateResult(r)
   if d.comprehendSound == true then   -- off by default (owner 01.12: "I don't need the sound at all")
     if r.tier == "jackpot" or r.tier == "top" or r.tier == "useful" then snd("UI_EPICLOOT_TOAST", 31578)
     elseif r.tier == "meh" then snd("IG_QUEST_FAILED", 847)
     else snd("IG_QUEST_LIST_COMPLETE", 878) end   -- not rated: a plain chime
   end
-  showNotice(r)
-  wakeFader()
+  if d.scrollNotice ~= false then
+    showNotice(r)
+    wakeFader()
+  end
   if r.example then return end   -- the settings' example doesn't count
-  local gives = FR.GivesText(r)
-  print(("|cff69ccf0法师雷达|r %s%s  %s"):format(shortName(r.name), gives ~= "" and ("：" .. gives) or "", FR.VerdictText(r))
-    .. (not r.tier and (r.itemID or r.kind == "imbue") and (" |cff808080(" .. (r.itemID and ("物品 " .. r.itemID) or ("注入效果「" .. tostring(r.name) .. "」")) .. ")|r") or ""))   -- so a new result can be added to the list
+  if d.scrollChat ~= false then
+    local gives = FR.GivesText(r)
+    print(("|cff69ccf0法师雷达|r %s%s  %s"):format(shortName(r.name), gives ~= "" and ("：" .. gives) or "", FR.VerdictText(r))
+      .. (not r.tier and (r.itemID or r.kind == "imbue") and (" |cff808080(" .. (r.itemID and ("物品 " .. r.itemID) or ("注入效果「" .. tostring(r.name) .. "」")) .. ")|r") or ""))
+  end
   session.total = session.total + 1
   local key = r.name or "已解读卷轴"
   if not session.byName[key] then session.byName[key] = { n = 0, quality = r.quality, tier = r.tier }; table.insert(session.order, key) end
@@ -517,6 +538,38 @@ end
 -- vendor or guild bank open (a scroll out and an item in there is not a scroll read).
 -- shortcut: a scroll destroyed and an item looted within 3 s would still read as a result; rare, fine for a notice.
 local lastBags, gone, learnedLoose
+local loggedIn = false
+
+-- Called after a visibility change. A protected button can only be changed
+-- out of combat; other channels update immediately and keep their own settings.
+function FR.ApplyScrollVisibility()
+  local d = DB()
+  if not loggedIn or not d then return end
+  local enabled = d.comprehend ~= false
+  if not enabled or d.scrollNotice == false then
+    previewID = previewID + 1
+    notice:Hide()
+  end
+  if not enabled then
+    watch, sentBefore, sentEnchant, sentLearned = nil, nil, nil, nil
+    lastBags, gone, learnedLoose, lastAnnounceAt = nil, nil, nil, -10
+    aim()
+  elseif not lastBags then
+    -- Establish a fresh baseline: bags may have changed while the module was off.
+    local counts, n, bag, slot = bagCounts()
+    lastBags = counts
+    aim(counts, n, bag, slot)
+  else
+    aim()
+  end
+  if enabled and d.comprehendTable == true and session.total > 0 then
+    refreshTable()
+    tbl:Show()
+  else
+    tbl:Hide()
+  end
+end
+
 local busy = {}
 for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "TRADE_SHOW", "TRADE_CLOSED", "MAIL_SHOW", "MAIL_CLOSED",
   "MERCHANT_SHOW", "MERCHANT_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
@@ -526,12 +579,14 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if BUSY_OPEN[event] then busy[BUSY_OPEN[event]] = true
   elseif BUSY_CLOSE[event] then busy[BUSY_CLOSE[event]] = nil
   elseif event == "PLAYER_LOGIN" then
-    local p = DB().comprehendPoint or { "CENTER", "CENTER", 220, -170 }
-    btn:ClearAllPoints(); btn:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    loggedIn = true
     local q = DB().comprehendTablePoint or { "TOPRIGHT", "TOPRIGHT", -220, -200 }
     tbl:ClearAllPoints(); tbl:SetPoint(q[1], UIParent, q[2], q[3], q[4])
-    lastBags = bagCounts()
-    aim()
+    FR.ApplyScrollVisibility()
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    if aimPending then aim() end
+  elseif not loggedIn or DB().comprehend == false then
+    return
   elseif event == "UNIT_SPELLCAST_SENT" then
     -- (unit, target, castGUID, spellID): snapshot the bags before the scroll changes
     if isComprehend(a4) then
@@ -575,8 +630,6 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     lastBags = now
   elseif event == "SPELLS_CHANGED" then
     aim()
-  elseif event == "PLAYER_REGEN_ENABLED" then
-    if aimPending then aim() end
   end
 end)
 
@@ -595,8 +648,12 @@ function FR.WakeFader() fader:Show() end
 
 -- settings page "Show example": a good scroll, then a bad one
 function FR.ComprehendExample()
+  if not DB() or DB().comprehend == false or DB().scrollNotice == false then return end
   if FR.optionsWindow then FR.optionsWindow:Hide() end   -- the notice sits behind it otherwise
   -- a good scroll, then a bad one 2 s later (one notice: the second replaces the first)
   announce({ name = "猫魔宠卷轴", itemID = 277493, icon = 134939, quality = 2, example = true })
-  C_Timer.After(2, function() announce({ name = "火花注入卷轴", itemID = 277489, icon = 134939, quality = 2, example = true }) end)
+  local id = previewID
+  C_Timer.After(2, function()
+    if previewID == id then announce({ name = "火花注入卷轴", itemID = 277489, icon = 134939, quality = 2, example = true }) end
+  end)
 end

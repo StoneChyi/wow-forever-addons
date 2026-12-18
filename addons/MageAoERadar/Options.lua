@@ -13,6 +13,7 @@ FR.OpenOptions = open
 
 local function toggleTest()
   if not FR.ready then return end
+  if not FR.PanelVisible() then FR.say("中央雷达面板已关闭，请先在 /radar 中开启面板和需要的子项。"); return end
   FR.say(FR.ToggleTest() and "测试已开启，5 个模拟敌人正向你靠近。" or "测试已关闭。")
 end
 
@@ -50,21 +51,26 @@ win:Hide()
 if region(win.TitleText) then win.TitleText:SetText(NAME) end
 if UISpecialFrames then tinsert(UISpecialFrames, "MageAoERadarOptions") end   -- Esc closes it
 FR.optionsWindow = win
--- while the window is open the real centre panel runs test mode, so size / lock / sound changes show at once
--- (never in combat: the fake mobs would replace the real ones; and silent: no warning every few seconds)
-win:SetScript("OnShow", function(self)
-  if not FR.TestOn() and not InCombatLockdown() and not UnitAffectingCombat("player") then
-    FR.ToggleTest(); self.startedTest = true; FR.quietTest = true
+-- Common header over two separate pages. Only the detail page starts a
+-- silent preview, and only when the player actually wants the panel.
+local function makePage()
+  local page = CreateFrame("Frame", nil, win)
+  page:SetPoint("TOPLEFT", 4, -24)
+  page:SetPoint("BOTTOMRIGHT", -4, 4)
+  return page
+end
+local panel, switches = makePage(), makePage()
+panel:Hide()
+local function stopPreview()
+  if win.startedTest and FR.TestOn() then FR.ToggleTest() end
+  win.startedTest, FR.quietTest = nil, nil
+end
+local function startPreview()
+  if FR.PanelVisible() and not FR.TestOn() and not InCombatLockdown() and not UnitAffectingCombat("player") then
+    FR.ToggleTest(); win.startedTest = true; FR.quietTest = true
   end
-end)
-win:SetScript("OnHide", function(self)
-  if self.startedTest and FR.TestOn() then FR.ToggleTest() end
-  self.startedTest, FR.quietTest = nil, nil
-end)
-
-local panel = CreateFrame("Frame", nil, win)
-panel:SetPoint("TOPLEFT", 4, -24)
-panel:SetPoint("BOTTOMRIGHT", -4, 4)
+end
+win:SetScript("OnHide", stopPreview)
 local rows = {}
 local y = -16
 local colX = 0   -- 0 = left column; the right column (under the preview) sets 370
@@ -93,12 +99,12 @@ local function heading(str)
   y = y - 22
 end
 
-local function check(label, body, get, set)
-  local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-  cb:SetPoint("TOPLEFT", colX + 20, y)
+local function check(label, body, get, set, page, x, top)
+  local cb = CreateFrame("CheckButton", nil, page or panel, "UICheckButtonTemplate")
+  cb:SetPoint("TOPLEFT", x or colX + 20, top or y)
   local t = region(cb.Text) or region(cb.text)
   if not t then
-    t = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    t = (page or panel):CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     t:SetPoint("LEFT", cb, "RIGHT", 2, 0)
   end
   t:SetText(label)
@@ -106,7 +112,8 @@ local function check(label, body, get, set)
   help(cb, label, body)
   cb.refresh = function() cb:SetChecked(get() and true or false) end
   rows[#rows + 1] = cb
-  y = y - 28
+  if not page then y = y - 28 end
+  return cb
 end
 
 local function slider(label, body, lo, hi, step, get, set, unit)
@@ -143,6 +150,33 @@ local function button(label, x, width, onClick)
 end
 
 local DB = function() return FR.DB end
+
+local function headerButton(str, x)
+  local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+  b:SetPoint("TOPLEFT", x, -43)
+  b:SetSize(111, 27)
+  b:SetText(str)
+  return b
+end
+local switchButton, detailButton = headerButton("显示开关", 389), headerButton("详细设置", 508)
+local function selectPage(details)
+  if not details then stopPreview() end
+  switchButton:SetEnabled(details)
+  detailButton:SetEnabled(not details)
+  switches:SetShown(not details)
+  panel:SetShown(details)
+  if details then startPreview() end
+  FR.RefreshOptions()
+end
+switchButton:SetScript("OnClick", function() selectPage(false) end)
+detailButton:SetScript("OnClick", function() selectPage(true) end)
+win:SetScript("OnShow", function(self)
+  local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+  if type(width) == "number" and type(height) == "number" and width > 0 and height > 0 then
+    self:SetScale(math.min(1, width / 666, height / 796))
+  end
+  selectPage(false)
+end)
 
 local logo = panel:CreateTexture(nil, "ARTWORK")
 logo:SetTexture(ICON)
@@ -193,7 +227,7 @@ heading("面板与声音")
 check("锁定面板", "锁定后鼠标点击可穿透面板。解锁后可用鼠标拖动面板，用滚轮缩放。",
   function() return DB().locked end, FR.SetLocked)
 check("敌人进入近战范围时发出警报", "在战斗中，最近的敌人进入近战范围时播放警报音。默认关闭。",
-  function() return DB().sound end, FR.SetSound)
+  function() return DB().sound end, function(v) FR.SetSound(v); FR.ApplyDisplay() end)
 do   -- which sound: a dropdown (as Auctionator / CheapUpgrades use on Forever); picking one plays it; > plays it again
   local ok, dd = pcall(CreateFrame, "DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
   if ok and dd and dd.SetupMenu then
@@ -219,7 +253,7 @@ do   -- which sound: a dropdown (as Auctionator / CheapUpgrades use on Forever);
   y = y - 32
 end
 mageCheck("雷达提示音", "帮助你站在魔爆术能打到所有敌人、敌人却打不到你的位置。密集的咔哒声表示有敌人贴身，需要后退。咔哒声由慢变快表示敌人正进入范围。听到雷达声时，所有敌人都已进入范围且无人贴身，可以施放魔爆术。仅战斗中生效，默认关闭。",
-  function() return DB().radarBeep end, FR.SetRadarBeep)
+  function() return DB().radarBeep end, function(v) FR.SetRadarBeep(v); FR.ApplyDisplay() end)
 check("动画效果", "敌人进入红色近战区时播放脉冲动画，让引怪警示框闪动" .. (FR.isMage and "，并让魔爆术可命中目标数闪烁" or "") .. "。默认关闭。",
   function() return DB().animate end, function(v) DB().animate = v end)
 check("小地图按钮", "左键打开设置，右键切换测试模式。沿小地图边缘拖动可调整位置。",
@@ -239,7 +273,7 @@ do
   check("移动时细化距离估算", "游戏只提供“10 码内”“20 码外”等距离区间。移动时，雷达结合你的位置变化进一步估算距离。站立不动时，估算受区间限制。副本内无法读取玩家坐标，只显示距离区间。",
     function() return DB().precise ~= false end, function(v) DB().precise = v end)
   check("显示距离刻度", "在距离条下方标出 5、10、20、30（魔杖）、35" .. (FR.isMage and "（火球术）" or "") .. " 码。",
-    function() return DB().trackNumbers ~= false end, function(v) DB().trackNumbers = v; FR.LayoutTrack() end)
+    function() return DB().trackNumbers ~= false end, function(v) FR.SetDisplay("trackNumbers", v) end)
   slider("大型敌人近战距离", "食人魔、野猪、元素生物等大型敌人的近战距离可能超过 5 码。距离条的橙色区段从 5 码延伸至设定值" .. (FR.isMage and "，之后的紫色区段是建议站位。" or "。"),
     6, 9, 0.5, function() return DB().bigMelee or 7 end, function(v) DB().bigMelee = v; FR.LayoutTrack() end, " 码")
   heading("敌人类型标记")
@@ -249,13 +283,13 @@ do
     function() return DB().markMelee ~= false end, function(v) DB().markMelee = v end)
   heading("卷轴解读")
   check("启用卷轴解读", "点击按钮或按快捷键，对背包中的下一张卷轴施放“理解”，每次解读一张。可在 Esc → 选项 → 按键设置 → 插件 中绑定按键。屏幕上方和聊天框会显示效果及冰法视角的评级。默认开启。",
-    function() return DB().comprehend ~= false end, function(v) DB().comprehend = v; if FR.AimComprehend then FR.AimComprehend() end
-      if not v and MageAoERadarComprehendTable then MageAoERadarComprehendTable:Hide() end end)
+    function() return DB().comprehend ~= false end, function(v) FR.SetDisplay("comprehend", v) end)
   check("卷轴提示音", "好卷轴播放史诗拾取音效，一般卷轴播放任务失败音效，结果未知时播放普通提示音。默认关闭。",
     function() return DB().comprehendSound == true end, function(v) DB().comprehendSound = v end)
   check("本次解读统计", "显示本次登录以来解读出的物品、法术及其数量，以及背包中的剩余卷轴数。默认关闭。",
-    function() return DB().comprehendTable == true end, function(v) DB().comprehendTable = v; if not v and MageAoERadarComprehendTable then MageAoERadarComprehendTable:Hide() end end)
-  button("查看示例", colX + 20, 140, function() if FR.ComprehendExample then FR.ComprehendExample() end end)
+    function() return DB().comprehendTable == true end, function(v) FR.SetDisplay("comprehendTable", v) end)
+  local example = button("查看示例", colX + 20, 140, function() if FR.ComprehendExample then FR.ComprehendExample() end end)
+  help(example, "卷轴示例", "先在显示开关页开启卷轴解读和解读结果横幅。")
   colX, y = 0, leftY
 end
 
@@ -305,11 +339,103 @@ box:SetScript("OnUpdate", function(_, dt)
   end
   local combat = math.floor((clock * 0.45 + math.pi) / (2 * math.pi)) % 2 == 1   -- switches when the mob is farthest
   FR.PreviewTag(tag, yd, low, clock, dt, combat)
+  if DB().showPlates == false then walk:SetText("姓名板标签已关闭"); return end
   walk:SetText(format(combat and "|cffff8080战斗中|r  距离约 %d 码" or "距离约 %d 码", math.floor(d + 0.5)))
 end)
 
-panel:SetScript("OnShow", function()
+-- Preferences remain editable even when a master is off. Muted rows mean
+-- saved but currently inactive. No preview, sample mobs or sound on this page.
+local function labelAt(font, str, x, top)
+  local t = switches:CreateFontString(nil, "ARTWORK", font)
+  t:SetPoint("TOPLEFT", x, top)
+  t:SetJustifyH("LEFT")
+  t:SetText(str)
+  return t
+end
+labelAt("GameFontNormalLarge", "显示开关", 20, -19)
+labelAt("GameFontHighlightSmall", "修改后自动保存。关闭一组会保留各子项的选择。", 20, -45)
+local function rule(x, top, width, height)
+  local r = switches:CreateTexture(nil, "ARTWORK")
+  r:SetPoint("TOPLEFT", x, top)
+  r:SetSize(width, height)
+  r:SetColorTexture(0.85, 0.73, 0.46, 0.36)
+end
+rule(18, -70, 606, 1)
+rule(319, -92, 1, 579)
+local left, right = 19, 338
+local masters = { showPanel = true, showPlates = true, comprehend = true }
+local offByDefault = { animate = true, showPanel = true, comprehendTable = true, comprehendSound = true, sound = true, radarBeep = true }
+local function on(key)
+  if DB()[key] == nil then return not offByDefault[key] end
+  return DB()[key] == true
+end
+local x, top
+local function group(name, col, height)
+  x, top = col, height
+  labelAt("GameFontNormal", name, x + 2, top)
+  top = top - 24
+end
+local function option(key, label, tip, parent)
+  local offset = parent and 18 or 0
+  local cb = check(label, tip, function() return on(key) end, function(v)
+    FR.SetDisplay(key, v)
+  end, switches, x + offset, top)
+  local refresh = cb.refresh
+  cb.refresh = function()
+    refresh()
+    local active = not parent or on(parent)
+    if key == "trackNumbers" or key == "trackDots" then active = active and on("showTrack") end
+    cb:SetAlpha(active and 1 or 0.55)
+  end
+  top = top - (masters[key] and 34 or 29)
+end
+group("中央雷达", left, -90)
+option("showPanel", "显示中央雷达面板", "只控制屏幕中央的面板。姓名板、卷轴解读和两种声音提醒单独设置。")
+option("showNearest", "最近敌人距离", "显示最近敌人的估算距离。", "showPanel")
+option("showTrack", "距离条", "隐藏距离条时，同时隐藏其刻度、射程标记和敌人圆点。", "showPanel")
+option("trackDots", "距离条上的敌人圆点", "每个圆点代表一名敌人。", "showPanel")
+option("trackNumbers", "距离条刻度", "显示距离数字刻度。", "showPanel")
+if FR.isMage then
+  option("showCount", "魔爆术可命中数量", "显示“魔爆可命中”及目标数。", "showPanel")
+  option("showMeter", "魔爆术命中比例条", "显示处于魔爆术范围内的敌人比例。", "showPanel")
+  option("showNova", "冰霜新星冷却图标", "单独显示冰霜新星图标和剩余冷却时间。", "showPanel")
+  option("showCone", "冰锥术冷却图标", "单独显示冰锥术图标和剩余冷却时间。", "showPanel")
+end
+group("姓名板", right, -90)
+option("showPlates", "显示姓名板标签", "统一控制本插件加在敌方姓名板上的距离、图标、标记和边框。不会关闭游戏自带的血条。")
+option("plateDistance", "距离数字和色条", "隐藏距离和色条，保留已选的图标、类型标记与警示框。", "showPlates")
+option("markCaster", "施法者标记（C）", "蓝色 C 代表施法者。", "showPlates")
+option("markMelee", "近战标记（M）", "橙色 M 代表近战。", "showPlates")
+option("showPull", "引怪警示框", "接近尚未进入战斗的敌人时显示红框。", "showPlates")
+option("showWand", "魔杖图标", "装备魔杖后显示射程提示。", "showPlates")
+if FR.isMage then
+  option("showFire", "火球术图标", "按实际射程显示火球术图标。", "showPlates")
+  option("showAE", "魔爆术图标", "战斗中如启用魔爆术范围框，图标将被范围框替代。", "showPlates")
+  option("aeFrame", "战斗中魔爆术范围框", "战斗中用边框标示魔爆术范围，与魔爆术图标分别设置。", "showPlates")
+end
+local second = FR.isMage and -408 or -355
+rule(left, second + 14, 275, 1)
+rule(right, second + 14, 275, 1)
+group("卷轴解读", left, second)
+option("comprehend", "启用卷轴解读", "关闭整组时停用按钮、提示、统计与提示音。受保护的按钮在脱战后更新。")
+option("scrollButton", "解读按钮与快捷键", "隐藏按钮时同时停用按键，仍能识别手动解读结果。", "comprehend")
+option("scrollNotice", "解读结果横幅", "在屏幕上方显示解读结果及评级。", "comprehend")
+option("scrollChat", "解读结果聊天提示", "在聊天窗口打印卷轴结果。", "comprehend")
+option("comprehendTable", "本次解读统计", "有解读记录时显示本次登录的统计窗口。", "comprehend")
+option("comprehendSound", "卷轴提示音", "解读卷轴时播放对应提示音。", "comprehend")
+group("独立提醒与入口", right, second)
+option("sound", "近战警报音", "与中央雷达面板分开。敌人进入近战范围时播放声音。")
+if FR.isMage then option("radarBeep", "雷达提示音", "与中央雷达面板分开。根据敌人距离播放提示音。") end
+option("minimap", "小地图按钮", "隐藏后仍可输入 /radar 打开本页。")
+option("animate", "脉冲动画", "控制距离、边框和命中数量的动画。")
+labelAt("GameFontHighlightSmall", "灰色子项会在所属功能开启后生效。", left + 2, -685)
+labelAt("GameFontHighlightSmall", "位置、缩放与预览请点右上角的“详细设置”。", left + 2, -708)
+function FR.RefreshOptions()
+  if not FR.DB or not win:IsShown() then return end
   for _, r in ipairs(rows) do r.refresh() end
+end
+panel:SetScript("OnShow", function()
+  FR.RefreshOptions()
   FR.PlaceTag(tag, plate)
   gearBtn:SetShown(type(MageAoERadarGear_Open) == "function")
 end)
