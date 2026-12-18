@@ -1,0 +1,53 @@
+name: MageAoERadar zhCN release
+on:
+  push:
+    branches: [main]
+    paths: ['addons/MageAoERadar/MageAoERadar.toc']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: startsWith(github.event.head_commit.message, 'Release MageAoERadar ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the radar at this commit and check the complete archive
+        run: |
+          set -eu
+          python3 scripts/build_release.py --ref "$GITHUB_SHA"
+          python3 - <<'PY'
+          import os, re, subprocess, zipfile
+          from xml.etree import ElementTree as ET
+          base = 'MageAoERadar/'
+          with zipfile.ZipFile('dist/MageAoERadar.zip') as z:
+              toc = z.read(base + 'MageAoERadar.toc').decode().splitlines()
+              assert '## Interface: 16001' in toc and '## SavedVariables: MageAoERadarDB' in toc
+              scripts = [line for line in toc if line.endswith('.lua')]
+              assert scripts == ['Range.lua', 'Filter.lua', 'UI.lua', 'Options.lua', 'Comprehend.lua']
+              other = ['MageAoERadar.toc', 'icon.tga', 'Bindings.xml', 'LICENSE']
+              assert sorted(z.namelist()) == sorted(base + f for f in scripts + other)
+              assert 'MIT License' in z.read(base + 'LICENSE').decode()
+              ET.fromstring(z.read(base + 'Bindings.xml'))
+              for path in z.namelist():
+                  assert z.read(path) == subprocess.check_output(['git', 'show', 'HEAD:addons/' + path])
+              version = next(l.split()[-1] for l in toc if l.startswith('## Version: '))
+              assert re.fullmatch(r'\d+\.\d+\.\d+-zhCN\.\d+', version)
+              with open(os.environ['GITHUB_ENV'], 'a') as env:
+                  print('TAG=MageAoERadar-v' + version, file=env)
+          PY
+      - name: Publish the radar and compare the public download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create "$TAG" dist/MageAoERadar.zip --target "$GITHUB_SHA" --latest=false \
+            --title "$TAG" --notes '无限服 1.60.1 简体中文版。解压至 _forever_/Interface/AddOns/，重启客户端。输入 /radar 打开设置，/radar test 切换模拟敌人。可独立运行。基于 trimsane 的 MIT 授权版本，未包含 MageAoE。离线测试及待实测项目见 #7。'
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/MageAoERadar.zip" -o "$RUNNER_TEMP/download.zip"
+          cmp dist/MageAoERadar.zip "$RUNNER_TEMP/download.zip"
+          sha256sum dist/MageAoERadar.zip

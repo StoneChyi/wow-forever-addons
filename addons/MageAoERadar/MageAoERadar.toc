@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: 法师 AOE 雷达（MageAoERadar）
+## Notes: 在敌方姓名板上显示距离、攻击范围和引怪警示。法师还可查看魔爆术可命中目标数、冰霜新星和冰锥术冷却，使用雷达提示音和卷轴解读助手。输入 /radar 打开设置。
+## Author: trimsane
+## Version: 1.12.3-zhCN.1
+## IconTexture: Interface\AddOns\MageAoERadar\icon
+## SavedVariables: MageAoERadarDB
+## AddonCompartmentFunc: MageAoERadar_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: MageAoERadar_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: MageAoERadar_OnAddonCompartmentLeave
+Range.lua
+Filter.lua
+UI.lua
+Options.lua
+Comprehend.lua
