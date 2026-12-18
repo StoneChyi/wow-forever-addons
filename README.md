@@ -7,7 +7,7 @@
 | **StoneHealRange 治疗射程校正** | 按已学治疗法术修正 EllesmereUI 小队和团队框架误灰，不增加码数 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneHealRange-v1.0.0/StoneHealRange.zip) · [源码](addons/StoneHealRange) · [实测](https://github.com/StoneChyi/wow-forever-addons/issues/8) |
 | **MageAoERadar 法师 AOE 雷达** | 姓名板距离、魔爆术范围、引怪警示和卷轴解读，输入 `/radar` | [独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/MageAoERadar-v1.12.3-zhCN.2/MageAoERadar.zip) · [源码](addons/MageAoERadar) · [实测](https://github.com/StoneChyi/wow-forever-addons/issues/7) |
 | **MageAoE 法师 A 怪助手** | 练级点、天赋、准备、刷金和拉怪面板，输入 `/aoe show` 管理显示并保存。上游保留全部权利，仅记录本地汉化 | [修改记录](CHANGELOG.md#mageaoe) · [作者原版](https://www.curseforge.com/wow/addons/mageaoe/files/10284820) |
-| **StoneMageFood 法师食水** | 在露露工具箱消耗品的其他组分别显示法师食物和饮水 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneMageFood-v1.1.0/StoneMageFood.zip) · [源码](addons/StoneMageFood) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/6) |
+| **StoneMageFood 法师食水** | 露露工具箱的两个主按钮分别显示上次使用的法师食物、饮水及余量 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneMageFood-v1.2.0/StoneMageFood.zip) · [源码](addons/StoneMageFood) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/6) |
 | **StoneFog 清雾** | 独立智能清雾、画质设置和帧时间对照测试，输入 `/sfog` | [安装说明与源码](addons/StoneFog) · [发行页](https://github.com/StoneChyi/wow-forever-addons/releases) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/5) |
 | **ForeverChatInput** | 单独移动聊天输入框，支持 EllesmereUI 解锁模式 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/ForeverChatInput-v1.1.3/ForeverChatInput.zip) · [源码](addons/ForeverChatInput) |
 | **ForeverShamanBuffFix** | 为无限服萨满恢复 EllesmereUI 冷却管理器里的强化风暴打击和乱舞追踪 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/ForeverShamanBuffFix-v1.0.0/ForeverShamanBuffFix.zip) · [源码](addons/ForeverShamanBuffFix) |
@@ -43,7 +43,9 @@ TotemTimers 上游保留全部权利。两个图腾插件的自定义改动在�
 
 将 ZIP 解压到 `_forever_/Interface/AddOns/`，使 `StoneMageFood` 与 `RurutiaSuite` 目录并列。重启客户端，启用露露工具箱和「[Stone] 露露工具箱 · 法师食水」。已对照工具箱 5.1.6 离线验证。
 
-在消耗品「其他组」悬停「法师食物」或「法师饮水」图标，左键使用对应物品。开启「记住上次使用」后，两类可分别点击主图标使用上次选择的物品。所有职业都能用。
+在消耗品「其他组」悬停「法师食物」或「法师饮水」图标，左键使用对应物品。开启「记住上次使用」后，两个主按钮分别显示上次使用的物品图标和该等级的背包余量。左键点击主图标即可再次使用。所有职业都能用。
+
+记录按角色和天赋保存。直接从背包使用物品会改变库存，选中的等级仍以工具箱按钮的使用记录为准。灰色 0 表示该等级已用尽，可从菜单另选。
 
 默认只显示背包中有的类别。输入 `/rs`，在「消耗品 → 物品过滤 → 其他组」搜索“魔法”或物品 ID。低级食物和水都受「食物最低需求等级」影响。停用补丁并重载即可移除两个入口。
 

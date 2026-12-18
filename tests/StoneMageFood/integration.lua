@@ -5,6 +5,94 @@ assert(patch and suite, "expected paths to StoneMageFood and RurutiaSuite")
 local food, water = "stoneMageFood", "stoneMageWater"
 local ids = {5349, 1113, 1114, 1487, 8075, 8076, 22895, 5350, 2288, 2136, 3772, 8077, 8078, 8079}
 
+-- Exercise the host's real click confirmation, binding and visual refresh.
+local function checkDisplay(bar, other, bags)
+    local spec, events = 1, {}
+    GetActiveTalentGroup = function() return spec end
+    C_Item.GetItemIconByID = function(id) return 100000 + id end
+    C_Item.GetItemSpell = function(id) return "test", 200000 + id end
+    function bar:RegisterEvent(event, handler) events[event] = handler end
+    function bar:UnregisterEvent(event) events[event] = nil end
+    function bar:Schedule() end
+    local function button()
+        return {
+            icon = {SetTexture = function(r, v) r.texture = v end},
+            countText = {SetText = function(r, v) r.value = v end},
+            buffText = {SetText = function(r, v) r.value = v end},
+            SetAttribute = rawset, HookScript = function() end,
+        }
+    end
+    local bread, drink = button(), button()
+    bar.groupFrames.other = {buttons = {}, flyouts = {
+        [food] = {toggle = bread, buttons = {}},
+        [water] = {toggle = drink, buttons = {}},
+    }}
+    local function refresh()
+        for _, menu in ipairs(bar:GetVisibleItems(other)) do
+            local entry = bar.groupFrames.other.flyouts[menu.category]
+            if entry then
+                entry.toggle.customInfo = menu
+                bar:BindRememberedCategory(entry.toggle, menu.category)
+            end
+        end
+        bar:RefreshVisuals()
+    end
+    local function check(toggle, id, count)
+        local icon = id and C_Item.GetItemIconByID(id) or toggle.customInfo.icon
+        assert(toggle.icon.texture == icon, toggle.customInfo.category .. " main icon")
+        assert(toggle.countText.value == (count and tostring(count) or ""), "wrong rank or stale count")
+        assert(toggle.buffText.value == "", "unexpected aura timer")
+        assert(toggle.rememberedLeft == (count and count > 0 and id or nil), "click mismatch")
+    end
+    local function use(key, id)
+        bar:BeginCategoryUse(key, id)
+        local _, spell = C_Item.GetItemSpell(id)
+        events.UNIT_SPELLCAST_SENT(bar, nil, "player", nil, "cast", spell)
+        events.UNIT_SPELLCAST_SUCCEEDED(bar, nil, "player", "cast", spell)
+        assert(bar:GetRememberedItemID(key) ~= id, "changed before inventory confirmed use")
+        bags[id] = bags[id] - 1
+        bar:ConfirmCategoryUse()
+        refresh()
+    end
+    bags[1113], bags[2288] = 18, 10
+    bar.db.char.lastCategoryUse[1][food] = nil
+    refresh()
+    check(bread, nil)
+    check(drink, 8079, bags[8079])
+    use(food, 1113)
+    use(water, 2288)
+    check(bread, 1113, 17)
+    check(drink, 2288, 9)
+    bags[2288], bags[8079] = 29, 60
+    refresh()
+    check(drink, 2288, 29)
+    bags[1113] = 0
+    refresh()
+    check(bread, 1113, 0) -- other food remains, no silent substitution
+    check(drink, 2288, 29)
+    spec = 4
+    refresh()
+    check(bread, nil)
+    check(drink, nil)
+    spec = 1
+    bar.db.profile.rememberLastUse = false
+    refresh()
+    check(drink, nil)
+    bar.db.profile.rememberLastUse = true
+    bar:SetItemEnabled("stoneMageFood_2288", false)
+    refresh()
+    check(drink, nil)
+    bar:SetItemEnabled("stoneMageFood_2288", true)
+    refresh()
+    check(drink, 2288, 29)
+    assert(bar:GetRememberedItemID("food") == 13935)
+    local regular = bar.categoryItemIDs.food[13935]
+    bar.activeItemEffects = {[regular.buffID] = 60}
+    bar.foodBuffExpirations[regular.buffID] = 60
+    assert(bar:GetActiveCategoryItem({regular}, "food") == regular, "original buff food selector")
+    GetActiveTalentGroup = nil
+end
+
 local function exercise(enabled, combat)
     InCombatLockdown = function() return combat end
     local bags = {[13935] = 2} -- Pre-existing attribute food.
@@ -39,6 +127,7 @@ local function exercise(enabled, combat)
     end
     function bar:GetState() return enabled and "enabled" or "disabled" end
     function bar:RequestRefresh(key) return key end
+    function bar:RecordScan() end
     bar:Initialize()
     local saved = {
         {food = 13935, [food] = 8079},             -- water in the old combined menu
@@ -137,9 +226,12 @@ local function exercise(enabled, combat)
     assert(#choices(food) == 1 and #choices(water) == 1, "minimum food level")
     bags[8079] = 0
     assert(#choices(water) == 0 and choices(food)[1].itemID == 22895)
+    bags[8079] = 12
+    bar.db.profile.groupOverrides = {}
+    checkDisplay(bar, other, bags)
 end
 
 exercise(true)
 exercise(false)
 exercise(true, true)
-print("StoneMageFood: active, deferred and combat integration passed on " .. _VERSION)
+print("StoneMageFood: active, deferred, combat, remembered icons and counts passed on " .. _VERSION)

@@ -39,7 +39,7 @@ jobs:
         run: |
           set -eu
           gh release create "$TAG" dist/StoneMageFood.zip --target "$GITHUB_SHA" --latest=false \
-            --title "$TAG" --notes '无限服 1.60.1 独立补丁，依赖露露工具箱。解压到 _forever_/Interface/AddOns/，重启游戏并启用两个插件。在消耗品其他组分别悬停「法师食物」与「法师饮水」，左键使用对应物品。两类分别记忆上次使用，保留已有物品勾选。已对照 RurutiaSuite 5.1.6 离线测试，实机验证见 #6。'
+            --title "$TAG" --notes '无限服 1.60.1 独立补丁，依赖露露工具箱。解压到 _forever_/Interface/AddOns/，重启游戏并启用两个插件。开启「记住上次使用」，从其他组使用法师食物和饮水后，两个主按钮分别显示对应图标和背包余量。已对照 RurutiaSuite 5.1.6 离线测试，实机验证见 #6。'
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/StoneMageFood.zip" -o "$RUNNER_TEMP/download.zip"
           cmp dist/StoneMageFood.zip "$RUNNER_TEMP/download.zip"

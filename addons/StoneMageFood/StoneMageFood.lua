@@ -15,6 +15,10 @@ if not (runtime and type(runtime.GetModule) == "function"
 
 local bar = runtime:GetModule("ConsumableBar")
 if not (bar and type(bar.CATEGORIES) == "table"
+    and type(bar.GetActiveCategoryItem) == "function"
+    and type(bar.GetRememberedItemID) == "function"
+    and type(bar.IsItemEnabled) == "function"
+    and type(bar.GetFoodMinLevel) == "function"
     and type(bar.QueueSecureRefresh) == "function") then return unsupported() end
 
 local foodKey, waterKey = "stoneMageFood", "stoneMageWater"
@@ -110,4 +114,23 @@ if waters and type(history) == "table" then
         end
     end
 end
+
+-- The host normally selects a main icon only for a running buff. Conjured
+-- food and water have no such buff. Give its renderer the remembered item
+-- so its own icon, live bag count and secure left click refer to one rank.
+local originalActive = bar.GetActiveCategoryItem
+function bar:GetActiveCategoryItem(choices, category, ...)
+    if category ~= foodKey and category ~= waterKey then
+        return originalActive(self, choices, category, ...)
+    end
+    local id = self:GetRememberedItemID(category)
+    local items = id and self.categoryItemIDs and self.categoryItemIDs[category]
+    local item = items and items[id]
+    -- A depleted rank may no longer be in choices. Show its grey zero while
+    -- the category is visible, without picking a different rank for the user.
+    if item and self:IsItemEnabled(item.key) and item.requiredLevel >= self:GetFoodMinLevel(other) then
+        return item
+    end
+end
+
 if bar.categoryItemIDs then bar:QueueSecureRefresh() end
