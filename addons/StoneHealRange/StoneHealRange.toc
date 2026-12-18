@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: |cff64d8c9[Stone]|r 治疗射程校正
+## Notes: 对照已学治疗法术，修正 EllesmereUI 小队和团队框架误灰。输入 /stoneheal 查看状态。
+## Author: StoneChyi
+## Version: 1.0.0
+## Dependencies: EllesmereUIRaidFrames
+## SavedVariablesPerCharacter: StoneHealRangeDB
+
+StoneHealRange.lua

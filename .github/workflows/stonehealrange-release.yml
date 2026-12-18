@@ -1,0 +1,49 @@
+name: StoneHealRange release
+on:
+  push:
+    branches: [main]
+    paths: ['addons/StoneHealRange/StoneHealRange.toc']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: startsWith(github.event.head_commit.message, 'Release StoneHealRange ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and check the installable add-on
+        run: |
+          set -eu
+          python3 scripts/build_release.py --ref "$GITHUB_SHA"
+          python3 - <<'PY'
+          import os, re, subprocess, zipfile
+          with zipfile.ZipFile("dist/StoneHealRange.zip") as archive:
+              assert sorted(archive.namelist()) == ["StoneHealRange/StoneHealRange.lua", "StoneHealRange/StoneHealRange.toc"]
+              for path in archive.namelist():
+                  assert archive.read(path) == subprocess.check_output(["git", "show", "HEAD:addons/" + path])
+              toc = archive.read("StoneHealRange/StoneHealRange.toc").decode().splitlines()
+              assert "## Interface: 16001" in toc
+              assert "## Dependencies: EllesmereUIRaidFrames" in toc
+              assert "## SavedVariablesPerCharacter: StoneHealRangeDB" in toc
+              assert [line for line in toc if line.endswith(".lua")] == ["StoneHealRange.lua"]
+              version = next(line.split()[-1] for line in toc if line.startswith("## Version: "))
+              assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+              with open(os.environ["GITHUB_ENV"], "a") as out:
+                  print("TAG=StoneHealRange-v" + version, file=out)
+          PY
+      - name: Publish and verify the anonymous download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create "$TAG" dist/StoneHealRange.zip --target "$GITHUB_SHA" --latest=false \
+            --title "$TAG" --notes '适用于无限服的独立补丁，依赖 EllesmereUI 团队框架。按已学治疗法术修正小队和团队成员误灰。解压到 _forever_/Interface/AddOns/ 后重启客户端。输入 /stoneheal 查看状态，选中队友后用 /stoneheal check 核对。已通过离线测试，实机验证见 #8。'
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/StoneHealRange.zip" -o "$RUNNER_TEMP/download.zip"
+          cmp dist/StoneHealRange.zip "$RUNNER_TEMP/download.zip"
+          sha256sum dist/StoneHealRange.zip

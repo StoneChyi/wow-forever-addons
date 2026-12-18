@@ -1,5 +1,12 @@
 # 已知问题与后续计划
 
+## StoneHealRange 1.0.0
+
+- [实机核查 #8](https://github.com/StoneChyi/wow-forever-addons/issues/8)。对照 EllesmereUI Raid Frames 10.2 测试。仅处理该插件可见的普通队伍和团队成员，跳过自己、离线、死亡、不同位面、不可协助单位、预览、额外框架和宠物。只改变距离导致的淡化，未处理其他原因造成的血条变色。
+- 每 0.2 秒复核淡化或已校正的按钮，队伍和距离事件合并后补查。优先查已学治疗法术的本地化名称，必要时回退到 ID。没有明确的在射程内结果时不强制提亮。视线、法力和冷却不在射程检测范围内。战斗中的可读性、权限与 40 人实测开销待确认。
+- 误灰时选中队友输入 `/stoneheal check`，记录通用判断是否完成、射程结果、职业与插件版本，再切换 `/stoneheal off` 和 `/stoneheal on` 对照。若技能检测为未知，核查本地化名称和法术等级。若射程正常但仍灰，优先排查其他透明度和状态染色。
+- 升级 EUI 后检查 `FOREVER_HEAL_SPELLS`、`_CollectTrackerFrames`、`GetFFD`、`_UpdateButtonRange`、3D 头像和距离透明度接口。运行 `lua tests/StoneHealRange/range_test.lua` 做基础回归。此仓库不包含 EUI 源码或任何角色存档。
+
 ## MageAoERadar 1.12.3-zhCN.2
 
 - `/radar` 打开“显示开关”，灰色子项在对应总开关开启后生效。中央面板初始关闭。若 `/radar panel on` 后仍为空，检查是否至少选择一个有效子项。整个面板关闭时，测试、解锁和重置位置均不会将其打开。详细设置的静默预览仅在面板已启用且脱战时启动。

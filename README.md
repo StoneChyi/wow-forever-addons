@@ -4,6 +4,7 @@
 
 | 插件 | 用途 | 下载与记录 |
 | --- | --- | --- |
+| **StoneHealRange 治疗射程校正** | 按已学治疗法术修正 EllesmereUI 小队和团队框架误灰，不增加码数 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneHealRange-v1.0.0/StoneHealRange.zip) · [源码](addons/StoneHealRange) · [实测](https://github.com/StoneChyi/wow-forever-addons/issues/8) |
 | **MageAoERadar 法师 AOE 雷达** | 姓名板距离、魔爆术范围、引怪警示和卷轴解读，输入 `/radar` | [独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/MageAoERadar-v1.12.3-zhCN.2/MageAoERadar.zip) · [源码](addons/MageAoERadar) · [实测](https://github.com/StoneChyi/wow-forever-addons/issues/7) |
 | **MageAoE 法师 A 怪助手** | 练级点、天赋、准备、刷金和拉怪面板，输入 `/aoe show` 管理显示并保存。上游保留全部权利，仅记录本地汉化 | [修改记录](CHANGELOG.md#mageaoe) · [作者原版](https://www.curseforge.com/wow/addons/mageaoe/files/10284820) |
 | **StoneMageFood 法师食水** | 在露露工具箱消耗品的其他组分别显示法师食物和饮水 | [下载独立 ZIP](https://github.com/StoneChyi/wow-forever-addons/releases/download/StoneMageFood-v1.1.0/StoneMageFood.zip) · [源码](addons/StoneMageFood) · [实机验证](https://github.com/StoneChyi/wow-forever-addons/issues/6) |
@@ -15,6 +16,14 @@
 | **StoneTotemTimers** | 本地独立版，增加同系排序和三个召唤组合的预览 | [本项目修改记录](CHANGELOG.md#stonetotemtimers) |
 
 TotemTimers 上游保留全部权利。两个图腾插件的自定义改动在此存档，安装包的公开发布需要上游授权。 [上游项目与许可](https://www.curseforge.com/wow/addons/totemtimers)
+
+## 安装 StoneHealRange
+
+将独立 ZIP 解压到 `_forever_/Interface/AddOns/`，确保只有一层 `StoneHealRange` 目录。完全退出并重新启动客户端，启用 EllesmereUI、EllesmereUI Raid & Party Frames 和「[Stone] 治疗射程校正」。
+
+默认启用。萨满使用已学的次级治疗波和治疗波，牧师、圣骑士、德鲁伊使用各自的基准治疗法术。普通队员被距离判定调暗时，只要有一个基准法术明确在射程内，补丁就恢复框架基础亮度。没有肯定结果时使用 EUI 自身的判断。射程内仍可能被地形或视线阻挡。补丁不自动施法，也不添加距离数字。
+
+输入 `/stoneheal` 查看状态。选中队友输入 `/stoneheal check` 核对通用检测及各治疗法术。用 `/stoneheal off` 临时回到 EUI 原判定，`/stoneheal on` 恢复校正。开关按角色保存。
 
 ## 安装 MageAoERadar
 
